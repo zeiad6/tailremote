@@ -328,12 +328,18 @@ final class TailscaleShareCard {
         get { aiCopyButton.onClick }
         set { aiCopyButton.onClick = newValue }
     }
+    var onInstallTailscale: (() -> Void)? {
+        get { installButton.onClick }
+        set { installButton.onClick = newValue }
+    }
 
     private let deviceNameLabel = HubTheme.makeLabel("", size: 15, weight: .semibold)
     private let subtitleLabel = HubTheme.makeLabel("", size: 12.5, color: .secondaryLabelColor)
     private let consoleButton = ModernButton(variant: .secondary, compact: true, title: AppLanguage.shared.t("tailscale.openConsole"))
     private let aiCopyButton = ModernButton(variant: .secondary, compact: true, title: AppLanguage.shared.t("ai.copy"))
     private let copyButton = ModernButton(variant: .primary, compact: false)
+    private let installButton = ModernButton(
+        variant: .primary, compact: true, title: AppLanguage.shared.t("tailscale.install"))
     private var qrBadge = QRCodeBadge()
 
     init() {
@@ -358,8 +364,9 @@ final class TailscaleShareCard {
             }
         }
         aiCopyButton.isHidden = true
+        installButton.isHidden = true
 
-        let leftStack = HubTheme.makeStack([headerRow, consoleButton, aiCopyButton, copyButton], orientation: .vertical, alignment: .leading, spacing: 12)
+        let leftStack = HubTheme.makeStack([headerRow, consoleButton, installButton, aiCopyButton, copyButton], orientation: .vertical, alignment: .leading, spacing: 12)
         let spacer = HubTheme.makeSpacer(minWidth: 8, priority: .init(1))
         let mainRow = HubTheme.makeStack([leftStack, spacer, qrBadge.view], orientation: .horizontal, alignment: .centerY, spacing: 14)
         view.addSubview(mainRow)
@@ -392,6 +399,25 @@ final class TailscaleShareCard {
         aiCopyButton.isHidden = !showAI
         if showAI {
             configureAICopyButton(aiCopyButton, copied: state.aiCopiedTarget == .tailscale, lang: lang)
+        }
+
+        let installAction = state.tailscaleInstall.action
+        installButton.isHidden = installAction == .none
+        if installAction != .none {
+            let title = state.tailscaleInstalling
+                ? lang.t("tailscale.installing")
+                : (installAction == .connect ? lang.t("tailscale.connect") : lang.t("tailscale.install"))
+            installButton.configure(title: title, leadingSymbol: "arrow.down.circle")
+            installButton.setStableWidth(
+                forTitles: [
+                    lang.t("tailscale.install"),
+                    lang.t("tailscale.connect"),
+                    lang.t("tailscale.installing"),
+                ],
+                leadingSymbols: ["arrow.down.circle"]
+            )
+            installButton.isLoading = state.tailscaleInstalling
+            installButton.isEnabled = !state.tailscaleInstalling
         }
 
         let hasURL = state.remoteURL != nil

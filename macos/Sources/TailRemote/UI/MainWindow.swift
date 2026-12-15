@@ -233,6 +233,14 @@ final class HubViewController: NSViewController {
     private func bindCallbacks() {
         tailscaleCard.onCopyLink = { [weak self] in self?.model.copyURL() }
         tailscaleCard.onCopyErrorForAI = { [weak self] in self?.model.copyTroubleshootingForAI(.tailscale) }
+        tailscaleCard.onInstallTailscale = { [weak self] in
+            guard let self else { return }
+            if self.model.tailscaleInstall.action == .connect {
+                self.model.openTailscaleLogin()
+            } else {
+                self.model.installTailscale()
+            }
+        }
 
         directCard.onToggleEnabled = { [weak self] in self?.model.setDirectEnabled($0) }
         directCard.onSelectAddress = { [weak self] in self?.model.selectedDirectAddress = $0 }

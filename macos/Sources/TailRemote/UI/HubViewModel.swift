@@ -10,6 +10,8 @@ struct HubState: Equatable {
     let deviceName: String
     let remoteURL: String?
     let networkError: String?
+    let tailscaleInstall: TailscaleInstall.Status
+    let tailscaleInstalling: Bool
     let displayError: String?
     let screenRecording: Bool
     let accessibility: Bool
@@ -67,6 +69,12 @@ final class HubViewModel {
     }
     var networkError: String? {
         didSet { if networkError != oldValue { notifyChange() } }
+    }
+    var tailscaleInstall = TailscaleInstall.Status() {
+        didSet { if tailscaleInstall != oldValue { notifyChange() } }
+    }
+    var tailscaleInstalling = false {
+        didSet { if tailscaleInstalling != oldValue { notifyChange() } }
     }
     var displayError: String? {
         didSet { if displayError != oldValue { notifyChange() } }
@@ -229,9 +237,62 @@ final class HubViewModel {
             directCopied: directCopied,
             shareTab: shareTab,
             aiCopiedTarget: aiCopiedTarget,
+            tailscaleInstall: tailscaleInstall,
+            tailscaleInstalling: tailscaleInstalling,
             updaterState: updater.state,
             appVersion: updater.currentVersion
         )
+    }
+
+    /// Refresh the detected Tailscale install / sign-in state. Probing runs
+    /// subprocesses, so it happens off the main actor and only while the
+    /// tailnet is not connected (there is nothing to install then).
+    func probeTailscaleInstall() {
+        guard remoteURL == nil else { return }
+        Task.detached(priority: .utility) { [weak self] in
+            let status = TailscaleInstall.probe()
+            await MainActor.run {
+                guard let self else { return }
+                if self.tailscaleInstall != status {
+                    self.tailscaleInstall = status
+                } else {
+                    self.notifyChange()
+                }
+            }
+        }
+    }
+
+    /// Install Tailscale through the elevated system installer, then refresh.
+    /// The install never authenticates the device; signing in stays explicit.
+    func installTailscale() {
+        guard !tailscaleInstalling else { return }
+        tailscaleInstalling = true
+        // The installer blocks on the authorization dialog and on msiexec-style
+        // waits, so the work runs detached; only the UI update hops back.
+        Task.detached(priority: .userInitiated) { [weak self] in
+            do {
+                let status = try await TailscaleInstall.install()
+                await MainActor.run {
+                    guard let self else { return }
+                    self.tailscaleInstall = status
+                    self.tailscaleInstalling = false
+                    // Re-run the tailnet sync so the hub notices the new install.
+                    Task { _ = try? await TSAccess.connect() }
+                }
+            } catch {
+                await MainActor.run {
+                    guard let self else { return }
+                    self.tailscaleInstalling = false
+                    self.tailscaleInstall = TailscaleInstall.Status(
+                        install: .installFailed(error.localizedDescription),
+                        detail: error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    func openTailscaleLogin() {
+        TailscaleInstall.openLogin()
     }
 
     func notifyChange() {
@@ -257,6 +318,9 @@ final class HubViewModel {
             deviceName = Host.current().localizedName ?? "Mac"
             remoteURL = host.access?.url.absoluteString
             networkError = host.networkError
+            if remoteURL == nil {
+                probeTailscaleInstall()
+            }
             displayError = host.displayError
             let perms = PlatformPermissions.status()
             screenRecording = perms["screen"] ?? false
