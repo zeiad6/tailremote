@@ -84,6 +84,10 @@ bool isTailscaleHttpsRequired() {
     return model.url.empty() && model.networkError.find(L"login.tailscale.com/admin/dns") != std::wstring::npos;
 }
 
+bool tsActionVisible() {
+    return model.url.empty() && model.tsAction != tv::TsAction::None;
+}
+
 bool isTailscaleUnexpectedError() {
     if (!model.url.empty() || model.networkError.empty() || isTailscaleHttpsRequired())
         return false;
@@ -96,7 +100,9 @@ float desiredCardHeight() {
     if (shareTab == ShareTab::Tailscale) {
         if (!model.url.empty())
             return 120.0f;
-        return (isTailscaleHttpsRequired() || isTailscaleUnexpectedError()) ? 114.0f : 72.0f;
+        return (isTailscaleHttpsRequired() || isTailscaleUnexpectedError() || tsActionVisible())
+                   ? 114.0f
+                   : 72.0f;
     }
     if (model.directEnabled)
         return model.directError.empty() ? 182.0f : 224.0f;
@@ -221,6 +227,13 @@ void layout() {
             int(std::ceil(measureTextWidth(controls[TsCopyAiBtn].text, fmtSemiBold.Get()) / scaleF)) + 36, 116,
             std::max(116, width - 72));
         putScrollable(TsCopyAiBtn, 36, cardTop + 68, tsAiW, 32);
+    }
+    {
+        float scaleF = float(dpi * textScale) / 9600.0f;
+        int installW = std::clamp(
+            int(std::ceil(measureTextWidth(controls[TsInstallBtn].text, fmtSemiBold.Get()) / scaleF)) + 36, 116,
+            std::max(116, width - 72));
+        putScrollable(TsInstallBtn, 36, cardTop + 68, installW, 32);
     }
 
     // Direct Network inline card controls (top-right toggle pinned at cardTop + 22)
@@ -392,6 +405,15 @@ void render(bool forceLayout) {
 
     set(Copy, T(tsCopied ? tv::i18n::Key::BtnCopied : tv::i18n::Key::BtnCopyLink));
     set(TsCopyAiBtn, T(tsAiCopied ? tv::i18n::Key::AiCopiedBtn : tv::i18n::Key::AiCopyBtn));
+    if (model.tsBusy) {
+        set(TsInstallBtn, T(model.tsAction == tv::TsAction::Connect
+                                ? tv::i18n::Key::HintConnectingTailscale
+                                : tv::i18n::Key::TailscaleInstalling));
+    } else if (model.tsAction == tv::TsAction::Install) {
+        set(TsInstallBtn, T(tv::i18n::Key::BtnInstallTailscale));
+    } else if (model.tsAction == tv::TsAction::Connect) {
+        set(TsInstallBtn, T(tv::i18n::Key::BtnConnectTailscale));
+    }
     if (tsAiCopied != c.tsAiCopied) {
         c.tsAiCopied = tsAiCopied;
         needLayout = true;
@@ -415,6 +437,8 @@ void render(bool forceLayout) {
     enableIfChanged(TsOpenConsole, showTs && httpsReq);
     showIfChanged(TsCopyAiBtn, showTs && tsUnexpected);
     enableIfChanged(TsCopyAiBtn, showTs && tsUnexpected);
+    showIfChanged(TsInstallBtn, showTs && tsActionVisible());
+    enableIfChanged(TsInstallBtn, showTs && tsActionVisible() && !model.tsBusy);
 
     const bool showDirect = (shareTab == ShareTab::Direct);
     const bool showExpanded = showDirect && model.directEnabled;

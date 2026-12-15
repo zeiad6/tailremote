@@ -34,6 +34,9 @@ enum class Key {
     HintConnectDisplay,
     BtnCopyLink,
     BtnCopied,
+    BtnInstallTailscale,
+    BtnConnectTailscale,
+    TailscaleInstalling,
 
     // Direct Network pill & inline card & port popover
     DirectCardTitle,

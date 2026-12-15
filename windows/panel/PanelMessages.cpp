@@ -320,6 +320,17 @@ LRESULT handlePanelAppMessage(HWND w, UINT msg, WPARAM a, LPARAM b) {
             refresh();
         return 0;
     }
+    case tsInstallDone: {
+        std::unique_ptr<std::wstring> err((std::wstring *)b);
+        model.tsBusy = false;
+        if (!window || !IsWindow(w))
+            return 0;
+        if (!a && err && !err->empty()) {
+            MessageBoxW(window, err->c_str(), T(tv::i18n::Key::AppTitle).c_str(), MB_ICONWARNING);
+        }
+        refresh();
+        return 0;
+    }
     case directToggleStepDone: {
         std::unique_ptr<std::wstring> err((std::wstring *)b);
         directToggleInFlight = false;

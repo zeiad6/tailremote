@@ -472,6 +472,33 @@ void activate(int id) {
         }
         return;
     }
+    case TsInstallBtn: {
+        if (model.tsBusy)
+            return;
+        HWND owner = window;
+        const tv::TsAction action = model.tsAction;
+        model.tsBusy = true;
+        render();
+        std::thread([owner, action] {
+            DWORD ok = 0;
+            std::wstring err;
+            if (action == tv::TsAction::Connect) {
+                /* The documented browser sign-in flow. */
+                openUrl(L"https://login.tailscale.com");
+                ok = 1;
+            } else {
+                tv::TsStatus st = tv::tsInstall();
+                if (st.install == tv::TsInstallState::Installed && !st.version.empty()) {
+                    ok = 1;
+                } else {
+                    err = st.error.empty() ? L"Tailscale installation failed." : st.error;
+                }
+            }
+            auto *boxed = new std::wstring(err);
+            PostMessageW(owner, tsInstallDone, ok, (LPARAM)boxed);
+        }).detach();
+        return;
+    }
     case TsCopyAiBtn: {
         if (!model.networkError.empty()) {
             std::wstring st = L"reachable=" + std::wstring(model.reachable ? L"true" : L"false") +

@@ -1,6 +1,7 @@
 #pragma once
 #include "I18n.h"
 #include "Tailnet.h"
+#include "TailscaleInstall.h"
 #include <windows.h>
 #include <winhttp.h>
 #include "Json.h"
@@ -28,6 +29,9 @@ struct DirectAddress {
 };
 struct Snapshot {
     std::wstring name, networkError, url;
+    tv::TsAction tsAction = tv::TsAction::None;
+    std::wstring tsVersion;
+    bool tsBusy = false;
     int displays = 0, connections = 0;
     bool reachable = false, login = false, remoteUnlock = false, writeFailed = false;
     bool hasVirtualDisplay = false, vddDriverInstalled = false;
@@ -186,6 +190,13 @@ inline Snapshot fetch(std::optional<bool> setting) {
         s.updateState = u.str("state", "idle");
         s.updateAvailable = u.str("available");
         s.updateProgress = u.num("progress", 0.0);
+    }
+    /* Tailscale install / sign-in state, probed while the tailnet is not
+     * ready; it drives the Install Tailscale / Connect button. */
+    if (s.url.empty()) {
+        tv::TsStatus ts = tv::tsProbe();
+        s.tsAction = ts.action;
+        s.tsVersion = ts.version;
     }
     s.reachable = true;
     return s;

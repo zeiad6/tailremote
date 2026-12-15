@@ -149,6 +149,7 @@ add_library(host STATIC
   host/updater/UpdaterApply.cpp
   host/VirtualDisplay.cpp
   host/VirtualDisplayPackage.cpp
+  host/TailscaleInstall.cpp
 )
 target_link_libraries(host PUBLIC rtc winhttp wtsapi32 wintrust version setupapi newdev windowscodecs powrprof)
 
@@ -259,8 +260,12 @@ if(TAILREMOTE_BUILD_TESTS)
   target_include_directories(test_virtual_display_mode PRIVATE host)
   add_test(NAME test_virtual_display_mode COMMAND test_virtual_display_mode)
 
+  add_executable(test_tailscale_install tests/test_tailscale_install.cpp)
+  target_link_libraries(test_tailscale_install PRIVATE host)
+  add_test(NAME test_tailscale_install COMMAND test_tailscale_install)
+
   if(MSVC)
-    foreach(_tv_test test_json test_capture_fit test_software_fallback test_software_pipeline test_transfer_path test_miniqr test_tailopus test_lzma_bcj test_wake_on_lan test_direct_network test_input test_virtual_display_mode)
+    foreach(_tv_test test_json test_capture_fit test_software_fallback test_software_pipeline test_transfer_path test_miniqr test_tailopus test_lzma_bcj test_wake_on_lan test_direct_network test_input test_virtual_display_mode test_tailscale_install)
       target_compile_options(${_tv_test} PRIVATE /utf-8)
     endforeach()
   endif()

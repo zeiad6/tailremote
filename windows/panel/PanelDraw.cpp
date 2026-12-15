@@ -451,6 +451,28 @@ static void drawControl(int id) {
                     rt->PopLayer();
                 }
             }
+        } else if (id == TsInstallBtn) {
+            auto name = controls[TsInstallBtn].text;
+            if (enabled) {
+                ensureShadows();
+                drawNineSliceShadow(btnGlowBmp.Get(), 0.0f, 0.0f, float(bw), float(bh), px(9),
+                                    std::max(3, px(5)), pxf(1.5f));
+                COLORREF topC = pressed  ? RGB(32, 96, 212)
+                                 : hot   ? RGB(48, 120, 242)
+                                         : RGB(45, 117, 240);
+                COLORREF botC = pressed  ? RGB(40, 106, 224)
+                                 : hot   ? RGB(66, 138, 252)
+                                         : RGB(58, 130, 246);
+                fillGradientButton(0.0f, 0.0f, float(bw), float(bh), pxf(9.0f), topC, botC, pressed ? 0.08f : 0.16f);
+                drawText(name, fmtSemiBold.Get(), pxf(8.0f), 0.0f, float(bw) - pxf(16.0f), float(bh), accentText,
+                         DWRITE_TEXT_ALIGNMENT_CENTER);
+            } else {
+                COLORREF fill = bg;
+                COLORREF edge = line;
+                fillRoundRect(0.0f, 0.0f, float(bw), float(bh), pxf(9.0f), fill, edge, 1.0f, 1.0f);
+                drawText(name, fmtSemiBold.Get(), pxf(8.0f), 0.0f, float(bw) - pxf(16.0f), float(bh), muted,
+                         DWRITE_TEXT_ALIGNMENT_CENTER);
+            }
         } else {
             auto name = controls[id].text;
             bool copied = (id == Copy && tsCopied) || (id == DirCopyBtn && directCopied);

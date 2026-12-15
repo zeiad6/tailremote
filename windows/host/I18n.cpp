@@ -47,6 +47,9 @@ constexpr Table kEn = {
     "Connect or enable a display to share this PC.",
     "Copy Link",
     "Copied",
+    "Install Tailscale",
+    "Connect to Tailscale",
+    "Installing...",
     "Direct Network",
     "Also allow Wi-Fi, EasyTier, NetBird, or WireGuard",
     "All interfaces active · choose an address to share",
@@ -129,7 +132,7 @@ constexpr Table kEn = {
     "Virtual Display Error",
     "Could not set up virtual display: {error}",
     "Direct network couldn’t start on this port.",
-    "Tailscale connection hit an unexpected issue."
+    "Tailscale connection hit an unexpected issue.",
 };
 
 constexpr Table kZhHans = {
@@ -151,6 +154,9 @@ constexpr Table kZhHans = {
     "请连接或启用显示器以共享此电脑。",
     "复制链接",
     "已复制",
+    "安装 Tailscale",
+    "连接 Tailscale",
+    "正在安装...",
     "直连网络",
     "也支持 Wi-Fi、EasyTier、NetBird 或 WireGuard",
     "所有网卡均已生效 · 选择要分享的地址",
@@ -218,7 +224,7 @@ constexpr Table kZhHans = {
     "刚刚",
     "{n} 分钟前",
     "{n} 小时前",
-    "{n} 天前"
+    "{n} 天前",
 };
 
 constexpr Table kZhHant = {
@@ -240,6 +246,9 @@ constexpr Table kZhHant = {
     "請連接或啟用顯示器以共享此電腦。",
     "複製連結",
     "已複製",
+    "安裝 Tailscale",
+    "連線 Tailscale",
+    "正在安裝...",
     "直連網路",
     "也支援 Wi-Fi、EasyTier、NetBird 或 WireGuard",
     "所有網路介面皆已啟用 · 選擇要分享的位址",
@@ -307,7 +316,7 @@ constexpr Table kZhHant = {
     "剛剛",
     "{n} 分鐘前",
     "{n} 小時前",
-    "{n} 天前"
+    "{n} 天前",
 };
 
 constexpr Table kJa = {
@@ -329,6 +338,9 @@ constexpr Table kJa = {
     "この PC を共有するにはディスプレイを接続または有効にしてください。",
     "リンクをコピー",
     "コピー済み",
+    "Tailscale をインストール",
+    "Tailscale に接続",
+    "インストール中...",
     "ダイレクトネットワーク",
     "Wi-Fi・EasyTier・NetBird・WireGuard でも接続可能",
     "全インターフェース有効 · 共有するアドレスを選択",
@@ -396,7 +408,7 @@ constexpr Table kJa = {
     "たった今",
     "{n}分前",
     "{n}時間前",
-    "{n}日前"
+    "{n}日前",
 };
 
 constexpr Table kKo = {
@@ -418,6 +430,9 @@ constexpr Table kKo = {
     "이 PC를 공유하려면 디스플레이를 연결하거나 활성화하세요.",
     "링크 복사",
     "복사됨",
+    "Tailscale 설치",
+    "Tailscale 연결",
+    "설치 중...",
     "직접 네트워크",
     "Wi-Fi, EasyTier, NetBird, WireGuard 연결도 허용",
     "모든 인터페이스 활성 · 공유할 주소를 선택하세요",
@@ -485,7 +500,7 @@ constexpr Table kKo = {
     "방금 전",
     "{n}분 전",
     "{n}시간 전",
-    "{n}일 전"
+    "{n}일 전",
 };
 
 constexpr Table kDe = {
@@ -507,6 +522,9 @@ constexpr Table kDe = {
     "Schließe ein Display an oder aktiviere es, um diesen PC zu teilen.",
     "Link kopieren",
     "Kopiert",
+    "Tailscale installieren",
+    "Mit Tailscale verbinden",
+    "Installation...",
     "Direktes Netzwerk",
     "Auch Wi-Fi, EasyTier, NetBird oder WireGuard erlauben",
     "Alle Schnittstellen aktiv · Adresse zum Teilen wählen",
@@ -574,7 +592,7 @@ constexpr Table kDe = {
     "gerade eben",
     "vor {n} Min.",
     "vor {n} Std.",
-    "vor {n} T."
+    "vor {n} T.",
 };
 
 constexpr Table kFr = {
@@ -596,6 +614,9 @@ constexpr Table kFr = {
     "Connectez ou activez un écran pour partager ce PC.",
     "Copier le lien",
     "Copié",
+    "Installer Tailscale",
+    "Se connecter à Tailscale",
+    "Installation...",
     "Réseau direct",
     "Autoriser aussi Wi-Fi, EasyTier, NetBird ou WireGuard",
     "Toutes les interfaces actives · choisissez une adresse",
@@ -663,7 +684,7 @@ constexpr Table kFr = {
     "à l’instant",
     "il y a {n} min",
     "il y a {n} h",
-    "il y a {n} j"
+    "il y a {n} j",
 };
 
 constexpr Table kEs = {
@@ -685,6 +706,9 @@ constexpr Table kEs = {
     "Conecta o activa una pantalla para compartir este PC.",
     "Copiar enlace",
     "Copiado",
+    "Instalar Tailscale",
+    "Conectar a Tailscale",
+    "Instalando...",
     "Red directa",
     "Permitir también Wi-Fi, EasyTier, NetBird o WireGuard",
     "Todas las interfaces activas · elige una dirección",
@@ -752,7 +776,7 @@ constexpr Table kEs = {
     "ahora mismo",
     "hace {n} min",
     "hace {n} h",
-    "hace {n} d"
+    "hace {n} d",
 };
 
 constexpr Table kPt = {
@@ -774,6 +798,9 @@ constexpr Table kPt = {
     "Conecte ou ative uma tela para compartilhar este PC.",
     "Copiar link",
     "Copiado",
+    "Instalar o Tailscale",
+    "Conectar ao Tailscale",
+    "Instalando...",
     "Rede direta",
     "Permitir também Wi-Fi, EasyTier, NetBird ou WireGuard",
     "Todas as interfaces ativas · escolha um endereço",
@@ -841,7 +868,7 @@ constexpr Table kPt = {
     "agora",
     "há {n} min",
     "há {n} h",
-    "há {n} d"
+    "há {n} d",
 };
 
 static_assert(kEn[static_cast<size_t>(Key::Count) - 1] != nullptr, "kEn must cover all keys");
