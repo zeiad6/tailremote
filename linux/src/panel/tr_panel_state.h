@@ -4,6 +4,7 @@
 #include "tr_panel.h"
 #include "tr_settings.h"
 #include "tr_tailscale.h"
+#include "tr_tailscale_install.h"
 #include "wol/tr_wol.h"
 
 #ifndef TAILREMOTE_VERSION
@@ -78,6 +79,11 @@ typedef struct {
     /* Cached AI CLI detection for One-Click Fix with AI */
     bool has_ai_cli;
     char ai_cli_name[32];
+
+    /* Tailscale install / service / sign-in state (Tailscale tab) */
+    tr_tsi_status_t ts;
+    bool ts_busy;           /* an install/start/sign-in worker is running */
+    bool ts_probed;         /* detection has run at least once */
 
     tr_panel_peer_t peers[TR_TS_MAX_PEERS];
     size_t peer_count;

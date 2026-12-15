@@ -156,6 +156,16 @@ typedef struct {
         int64_t deadline_ms;
     } pending_clips[4];
 
+    /* Async Tailscale install / service / sign-in worker */
+    pthread_t ts_thread;
+    pthread_mutex_t ts_mu;
+    bool ts_mu_init;
+    bool ts_thread_active;
+    bool ts_done;
+    tr_tsi_status_t ts_result;
+    char ts_feedback[160];
+    bool ts_feedback_is_err;
+
     struct {
         bool active;
         uint32_t gen;
@@ -180,6 +190,9 @@ void tr_panel_poll_pending_clips(tr_wl_panel_t *p, int64_t now, bool *any_pendin
 void tr_panel_cleanup_pending_clips(tr_wl_panel_t *p);
 void tr_panel_poll_wake_result(tr_wl_panel_t *p, int64_t now);
 void tr_panel_cleanup_wake(tr_wl_panel_t *p);
+void tr_panel_poll_ts_result(tr_wl_panel_t *p, int64_t now);
+void tr_panel_cleanup_ts(tr_wl_panel_t *p);
+void tr_panel_action_ts(tr_wl_panel_t *p);
 void tr_panel_action_copy_url(tr_wl_panel_t *p);
 void tr_panel_action_copy_direct_url(tr_wl_panel_t *p);
 void tr_panel_relayout(tr_wl_panel_t *p);

@@ -241,11 +241,12 @@ void tr_panel_compute_layout(int w, int h, const tr_panel_state_t *st, tr_layout
         qr_sz, qr_sz
     };
     bool ts_ready = st && st->url[0] && !st->network_error[0];
+    bool ts_action = st && !ts_ready && (st->ts.action != TR_TS_ACTION_NONE || st->ts_busy);
     double ai_btn_w = (st && st->has_ai_cli) ? 122.0 : 158.0;
     l->copy_btn = (tr_rect_t){
         l->share_card.x + pad,
         l->share_card.y + 70.0,
-        ts_ready ? 122.0 : ai_btn_w, 34.0
+        ts_ready ? 122.0 : (ts_action ? 158.0 : ai_btn_w), 34.0
     };
 
     /* Direct Network (LAN / VPN) Share Card controls */
@@ -373,7 +374,13 @@ tr_hit_t tr_panel_hit_test(const tr_layout_t *l, const tr_panel_state_t *st,
     if (st->share_tab == TR_TAB_TAILSCALE) {
         bool ts_ready = (st->url[0] != '\0' && st->network_error[0] == '\0');
         if (rect_contains(l->copy_btn, x, y)) {
-            h.kind = ts_ready ? TR_HIT_COPY_BTN : TR_HIT_AI_FIX;
+            if (ts_ready) {
+                h.kind = TR_HIT_COPY_BTN;
+            } else if (st->ts.action != TR_TS_ACTION_NONE) {
+                h.kind = TR_HIT_TS_ACTION;
+            } else {
+                h.kind = TR_HIT_AI_FIX;
+            }
             return h;
         }
         if (st->qr_valid && rect_contains(l->qr_badge, x, y)) {

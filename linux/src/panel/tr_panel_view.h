@@ -218,6 +218,7 @@ typedef enum {
     TR_HIT_DIRECT_QR,
     TR_HIT_FOOTER_VERSION,
     TR_HIT_LAUNCH_LOGIN,
+    TR_HIT_TS_ACTION, /* Tailscale install / start / sign-in action */
     TR_HIT_PEER_ACTION, /* peer_index >= 0 */
     TR_HIT_PEER_NAME,   /* peer_index >= 0 */
     TR_HIT_PEER_ROW,    /* peer_index >= 0 */
@@ -329,6 +330,9 @@ void tr_panel_draw_share_action_btn(const tr_gfx_t *g, cairo_t *cr, tr_rect_t r,
                                     const tr_text_style_t *f_btn, const tr_palette_t *pal,
                                     bool ready, bool copied, bool has_ai_cli,
                                     bool hot, bool prs);
+void tr_panel_draw_primary_btn(const tr_gfx_t *g, cairo_t *cr, tr_rect_t r,
+                               const char *label, bool disabled, bool hot, bool pressed,
+                               const tr_text_style_t *style, const tr_palette_t *pal);
 
 void tr_panel_render(const tr_gfx_t *g, cairo_t *cr, int scale,
                      tr_layout_t *l, const tr_palette_t *pal,

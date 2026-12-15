@@ -278,3 +278,159 @@ void tr_panel_action_peer_click(tr_wl_panel_t *p, int idx) {
     }
 }
 
+
+/* ------------------------------------------------------------------ *
+ * Tailscale install / service / sign-in worker                       *
+ *                                                                    *
+ * Runs the privileged operation on a worker thread so the panel      *
+ * never blocks, then re-probes the real state: success is reported    *
+ * only after the CLI and the service have been verified.             *
+ * ------------------------------------------------------------------ */
+
+typedef struct {
+    tr_wl_panel_t *panel;
+    tr_ts_action_t action;
+} tr_ts_job_t;
+
+static void *ts_worker_main(void *arg) {
+    tr_ts_job_t *job = (tr_ts_job_t *)arg;
+    tr_wl_panel_t *p = job->panel;
+    tr_ts_action_t action = job->action;
+    free(job);
+
+    char feedback[160] = {0};
+    bool is_err = false;
+    tr_tsi_status_t result;
+    memset(&result, 0, sizeof(result));
+
+    switch (action) {
+    case TR_TS_ACTION_INSTALL:
+    case TR_TS_ACTION_RECHECK: {
+        char distro[32] = {0};
+        char arch[16] = {0};
+        tr_ts_detect_platform(distro, sizeof(distro), arch, sizeof(arch));
+        int rc = tr_ts_install_with(distro, arch, &result);
+        if (rc == 0) {
+            snprintf(feedback, sizeof(feedback), "Tailscale %s installed and running",
+                     result.version[0] ? result.version : "");
+        } else {
+            snprintf(feedback, sizeof(feedback), "%s",
+                     result.error[0] ? result.error : "Tailscale install failed");
+            is_err = true;
+        }
+        break;
+    }
+    case TR_TS_ACTION_START_SERVICE: {
+        char distro[32] = {0};
+        char arch[16] = {0};
+        tr_ts_detect_platform(distro, sizeof(distro), arch, sizeof(arch));
+        int rc = tr_ts_start_service_with(distro, arch, &result);
+        if (rc == 0) {
+            snprintf(feedback, sizeof(feedback), "Tailscale service started");
+        } else {
+            snprintf(feedback, sizeof(feedback), "%s",
+                     result.error[0] ? result.error : "Could not start tailscaled");
+            is_err = true;
+        }
+        break;
+    }
+    case TR_TS_ACTION_LOGIN: {
+        char url[300] = {0};
+        char err[128] = {0};
+        if (tr_ts_login_url(url, sizeof(url), err, sizeof(err)) == 0) {
+            launch_peer_url(url);
+            snprintf(feedback, sizeof(feedback), "Finish Tailscale sign-in in your browser");
+        } else {
+            snprintf(feedback, sizeof(feedback), "%s", err[0] ? err : "Could not start Tailscale sign-in");
+            is_err = true;
+        }
+        (void)tr_ts_probe(&result);
+        break;
+    }
+    default:
+        break;
+    }
+
+    if (p->ts_mu_init) pthread_mutex_lock(&p->ts_mu);
+    p->ts_result = result;
+    snprintf(p->ts_feedback, sizeof(p->ts_feedback), "%s", feedback);
+    p->ts_feedback_is_err = is_err;
+    p->ts_done = true;
+    if (p->ts_mu_init) pthread_mutex_unlock(&p->ts_mu);
+    return NULL;
+}
+
+void tr_panel_action_ts(tr_wl_panel_t *p) {
+    if (!p || p->state.ts_busy || p->ts_thread_active) return; /* one at a time */
+    tr_ts_action_t action = p->state.ts.action;
+    if (action == TR_TS_ACTION_NONE) return;
+
+    if (p->cfg.fuzz_steps > 0) {
+        tr_panel_show_toast(p, "Install Tailscale", 1200);
+        return;
+    }
+
+    tr_ts_job_t *job = (tr_ts_job_t *)calloc(1, sizeof(*job));
+    if (!job) {
+        tr_panel_show_toast(p, "Out of memory", 2000);
+        return;
+    }
+    job->panel = p;
+    job->action = action;
+    p->state.ts_busy = true;
+    p->ts_done = false;
+    p->ts_feedback_is_err = false;
+    if (pthread_create(&p->ts_thread, NULL, ts_worker_main, job) == 0) {
+        p->ts_thread_active = true;
+        p->dirty = true;
+    } else {
+        p->state.ts_busy = false;
+        free(job);
+        tr_panel_show_toast(p, "Could not start Tailscale worker", 2000);
+    }
+}
+
+void tr_panel_poll_ts_result(tr_wl_panel_t *p, int64_t now) {
+    if (!p || !p->ts_thread_active) return;
+    (void)now;
+
+    bool done = false;
+    tr_tsi_status_t result;
+    char feedback[160] = {0};
+    bool is_err = false;
+
+    if (p->ts_mu_init) pthread_mutex_lock(&p->ts_mu);
+    if (p->ts_done) {
+        done = true;
+        result = p->ts_result;
+        snprintf(feedback, sizeof(feedback), "%s", p->ts_feedback);
+        is_err = p->ts_feedback_is_err;
+        p->ts_done = false;
+    }
+    if (p->ts_mu_init) pthread_mutex_unlock(&p->ts_mu);
+
+    if (!done) return;
+
+    pthread_join(p->ts_thread, NULL);
+    p->ts_thread_active = false;
+    p->state.ts_busy = false;
+    p->state.ts = result;
+    p->state.ts_probed = true;
+    if (feedback[0]) {
+        tr_panel_show_toast(p, feedback, is_err ? 4200 : 2600);
+    }
+    p->dirty = true;
+}
+
+void tr_panel_cleanup_ts(tr_wl_panel_t *p) {
+    if (!p) return;
+    if (p->ts_thread_active) {
+        pthread_join(p->ts_thread, NULL);
+        p->ts_thread_active = false;
+        p->ts_done = false;
+    }
+    if (p->ts_mu_init) {
+        pthread_mutex_destroy(&p->ts_mu);
+        p->ts_mu_init = false;
+    }
+}

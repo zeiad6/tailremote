@@ -446,6 +446,9 @@ void tr_panel_handle_click(tr_wl_panel_t *p, tr_hit_t hit) {
     case TR_HIT_AI_FIX:
         action_ai_fix(p);
         break;
+    case TR_HIT_TS_ACTION:
+        tr_panel_action_ts(p);
+        break;
     case TR_HIT_DIRECT_TOGGLE:
         action_toggle_direct(p);
         break;

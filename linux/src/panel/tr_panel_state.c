@@ -385,7 +385,18 @@ void tr_panel_refresh_live_state(tr_panel_state_t *st, uint16_t host_port, bool 
 
     if (fuzz_mode) {
         if (st->peer_count == 0) populate_mock_peers(st);
-    } else {
+    } else if (!st->ts_busy &&
+               (st->ts.action != TR_TS_ACTION_NONE || !st->ts_probed || st->url[0] == '\0')) {
+        /* Keep the install / start / sign-in action honest until Tailscale
+         * is fully connected; once connected there is nothing to offer. */
+        tr_tsi_status_t ts;
+        if (tr_ts_probe(&ts) == 0) {
+            st->ts = ts;
+            st->ts_probed = true;
+        }
+    }
+
+    if (!fuzz_mode) {
         /* Query live Tailscale status for fallback URL/hostname */
         tr_ts_status_t ts;
         if (tr_tailscale_query(&ts, TR_TS_DEFAULT_HTTPS_PORT) == 0) {

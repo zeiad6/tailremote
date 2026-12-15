@@ -515,6 +515,22 @@ void tr_panel_draw_secondary_btn(const tr_gfx_t *g, cairo_t *cr, tr_rect_t r,
     tr_panel_draw_text_box(g, cr, label, r.x, r.y, r.w, r.h, style, fg);
 }
 
+/* Accent-filled primary action button with a single centered label. */
+void tr_panel_draw_primary_btn(const tr_gfx_t *g, cairo_t *cr, tr_rect_t r,
+                               const char *label, bool disabled, bool hot, bool pressed,
+                               const tr_text_style_t *style, const tr_palette_t *pal) {
+    tr_rgba_t bg = disabled ? pal->surface_alt
+                 : pressed ? pal->accent_press
+                 : hot    ? pal->accent_hover
+                          : pal->accent;
+    tr_rgba_t bd = disabled ? pal->border : tr_panel_rgba_make(0, 0, 0, 0);
+    tr_rgba_t fg = disabled ? pal->fg_secondary : pal->accent_fg;
+    tr_panel_fill_stroke_rounded_rect(g, cr, r.x, r.y, r.w, r.h, 8.0, bg, bd, disabled ? 1.0 : 0.0);
+    tr_text_style_t f = *style;
+    f.align = TR_PANGO_ALIGN_CENTER;
+    tr_panel_draw_text_box(g, cr, label, r.x + 8.0, r.y, r.w - 16.0, r.h, &f, fg);
+}
+
 void tr_panel_draw_share_action_btn(const tr_gfx_t *g, cairo_t *cr, tr_rect_t r,
                                     const tr_text_style_t *f_btn, const tr_palette_t *pal,
                                     bool ready, bool copied, bool has_ai_cli,

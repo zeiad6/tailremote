@@ -17,6 +17,51 @@ static const char *friendly_ts_subtitle(const tr_panel_state_t *st) {
     return st->url[0] ? "Scan QR or copy link to connect" : "Tailscale isn't connected";
 }
 
+/* Hint below the device name on the Tailscale tab, derived from the detected
+ * install / service / sign-in state rather than a guessed connection state. */
+static const char *ts_hint_text(const tr_panel_state_t *st, char *buf, size_t cap) {
+    if (st->ts_busy) {
+        switch (st->ts.action) {
+        case TR_TS_ACTION_START_SERVICE: return "Starting Tailscale service...";
+        case TR_TS_ACTION_LOGIN: return "Opening Tailscale sign-in...";
+        default: return "Installing Tailscale...";
+        }
+    }
+    switch (st->ts.action) {
+    case TR_TS_ACTION_INSTALL: return "Tailscale isn't installed";
+    case TR_TS_ACTION_RECHECK:
+        snprintf(buf, cap, "%s", st->ts.error[0] ? st->ts.error : "Tailscale setup needs attention");
+        return buf;
+    case TR_TS_ACTION_START_SERVICE: return "Tailscale service isn't running";
+    case TR_TS_ACTION_LOGIN: return "Tailscale needs sign-in";
+    case TR_TS_ACTION_NONE: break;
+    }
+    if (st->ts.install == TR_TS_INSTALL_UNSUPPORTED) {
+        snprintf(buf, cap, "%s", st->ts.error[0] ? st->ts.error : "Tailscale install is not supported here");
+        return buf;
+    }
+    return friendly_ts_subtitle(st);
+}
+
+static const char *ts_action_label(const tr_panel_state_t *st, char *buf, size_t cap) {
+    if (st->ts_busy) {
+        switch (st->ts.action) {
+        case TR_TS_ACTION_START_SERVICE: return "Starting...";
+        case TR_TS_ACTION_LOGIN: return "Signing in...";
+        default: return "Installing...";
+        }
+    }
+    switch (st->ts.action) {
+    case TR_TS_ACTION_INSTALL: return "Install Tailscale";
+    case TR_TS_ACTION_RECHECK: return "Retry Tailscale Setup";
+    case TR_TS_ACTION_START_SERVICE: return "Start Tailscale";
+    case TR_TS_ACTION_LOGIN: return "Open Tailscale Login";
+    case TR_TS_ACTION_NONE: break;
+    }
+    (void)buf; (void)cap;
+    return NULL;
+}
+
 void tr_panel_render(const tr_gfx_t *g, cairo_t *cr, int scale,
                      tr_layout_t *l, const tr_palette_t *pal,
                      const tr_panel_state_t *st, double scroll_y,
@@ -157,16 +202,34 @@ void tr_panel_render(const tr_gfx_t *g, cairo_t *cr, int scale,
                                text_w, 22.0, &f_host, pal->fg);
 
         bool ts_ready = (st->url[0] != '\0' && st->network_error[0] == '\0');
-        const char *hint_txt = friendly_ts_subtitle(st);
+        char ts_buf[192];
+        const char *hint_txt = ts_hint_text(st, ts_buf, sizeof(ts_buf));
         tr_rgba_t hint_col = ts_ready ? pal->fg_secondary : pal->warning;
         tr_panel_draw_text_box(g, cr, hint_txt, text_x, l->share_card.y + 37.0,
                                text_w, 18.0, &f_hint, hint_col);
 
-        /* Primary Copy Link button (or One-Click Fix with AI when Tailscale isn't ready) */
-        tr_hit_kind_t btn_hit = ts_ready ? TR_HIT_COPY_BTN : TR_HIT_AI_FIX;
-        tr_panel_draw_share_action_btn(g, cr, l->copy_btn, &f_btn, pal, ts_ready,
-                                       ts_ready && (now_ms < st->copied_until_ms),
-                                       st->has_ai_cli, hovered.kind == btn_hit, pressed.kind == btn_hit);
+        if (ts_ready) {
+            tr_panel_draw_share_action_btn(g, cr, l->copy_btn, &f_btn, pal, true,
+                                           now_ms < st->copied_until_ms,
+                                           st->has_ai_cli,
+                                           hovered.kind == TR_HIT_COPY_BTN,
+                                           pressed.kind == TR_HIT_COPY_BTN);
+        } else {
+            char label_buf[64];
+            const char *label = ts_action_label(st, label_buf, sizeof(label_buf));
+            if (label) {
+                /* Install / start / sign-in action driven by detected state. */
+                tr_panel_draw_primary_btn(g, cr, l->copy_btn, label, st->ts_busy,
+                                          hovered.kind == TR_HIT_TS_ACTION,
+                                          pressed.kind == TR_HIT_TS_ACTION,
+                                          &f_btn, pal);
+            } else {
+                tr_panel_draw_share_action_btn(g, cr, l->copy_btn, &f_btn, pal, false,
+                                               false, st->has_ai_cli,
+                                               hovered.kind == TR_HIT_AI_FIX,
+                                               pressed.kind == TR_HIT_AI_FIX);
+            }
+        }
 
         /* QR Code Badge */
         if (st->qr_valid) {
