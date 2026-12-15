@@ -35,6 +35,8 @@ cmake --build linux/build
 ctest --test-dir linux/build --output-on-failure
 ```
 
+The Tailscale install subsystem lives in `linux/src/tr_tailscale_install.c` (header `linux/include/tr_tailscale_install.h`, tests `linux/tests/test_tailscale_install.c`). It is built into the host and registered as the `test_tailscale_install` ctest case; the tests drive the full flow against a fake `tailscale` / `systemctl` / `pkexec` on `PATH`, so no real installation or elevation happens in CI. The Windows counterpart is `windows/host/TailscaleInstall.cpp` with `windows/tests/test_tailscale_install.cpp` (registered under `TAILREMOTE_BUILD_TESTS=ON`), and the macOS counterpart is `macos/Sources/TailRemote/TailscaleInstall.swift`. The mocked installers must never be routed into shipped packages.
+
 ### Slim WebRTC Source Build (macOS Benchmark / Receiver Harness Only)
 Production macOS, Windows, and Linux builds use the in-tree C `tailrtc/` engine. If you want to run the macOS head-to-head `MediaTransport` benchmark against libwebrtc M158 as a reference receiver:
 

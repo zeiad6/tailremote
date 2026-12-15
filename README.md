@@ -66,6 +66,18 @@ Or, if you prefer the traditional way:
 
 <br />
 
+## Install Tailscale from the App
+
+The Tailscale tab in the TailRemote window shows what the host actually found: whether Tailscale is installed, whether its background service runs, and whether this device is signed in - three separate checks. When something is missing, the primary button offers the matching action:
+
+- **Install Tailscale** - downloads the official package for your OS and architecture and installs it with the standard elevation prompt (UAC on Windows, your password on macOS, polkit on Linux). The package checksum and publisher are verified before anything runs, and success is reported only after the CLI and service are verified.
+- **Start Tailscale** - enables and starts `tailscaled` (Linux) when the package is present but the service is down.
+- **Connect to Tailscale** - opens the browser sign-in flow; installing the package never signs you in.
+
+Supported: Windows 10 / Server 2016+ (x64 and ARM64), macOS Ventura 13+, and Omarchy / Arch Linux (x86_64 and aarch64). Other distributions can install the `tailscale` package manually and keep using Direct Network mode. Enabling Tailscale's unattended mode stays a separate, deliberate choice (see [Tailscale docs](https://tailscale.com/docs/how-to/run-unattended)).
+
+<br />
+
 ## How It Compares
 
 | | **TailRemote** | TeamViewer / AnyDesk | RustDesk | Parsec | Moonlight + Sunshine |

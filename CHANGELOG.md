@@ -3,6 +3,11 @@
 All notable changes to TailRemote are documented in this file.
 Each release section is the single source of truth for GitHub Release notes (extracted via `python3 scripts/extract-changelog.py <version>`).
 
+## Unreleased
+
+### Highlights
+- **Install Tailscale from the app**: Each host now detects the operating system, CPU architecture, Tailscale installation, service state, and sign-in state, and offers the matching action in its native networking UI - **Install Tailscale**, **Start Tailscale**, or **Connect to Tailscale**. Installation uses the platform's official distribution channel (Arch `pacman`, Tailscale MSI from `pkgs.tailscale.com`, macOS `.pkg`), elevates through the OS authorization mechanism (never bypassing UAC, sudo, or macOS approval), verifies the package checksum and publisher, and reports success only after the installed CLI and service are verified. LAN / VPN (Direct Network) and existing Tailscale behavior are unchanged.
+
 ## v2.1.0 (2026-12-15)
 
 ### Highlights
